@@ -1,0 +1,18 @@
+[package]
+name = "cardinal-mcp"
+version = "0.1.0"
+edition = "2024"
+description = "MCP (stdio) server exposing Cardinal's file search index"
+license = "MIT"
+
+[[bin]]
+name = "cardinal-mcp"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0.97"
+serde_json = "1"
+search-cache = { path = "../search-cache" }
+search-cancel = { path = "../search-cancel" }
+cardinal-sdk = { path = "../cardinal-sdk" }
+fs2 = "0.4"

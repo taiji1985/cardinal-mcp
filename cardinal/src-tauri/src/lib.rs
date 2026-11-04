@@ -1,6 +1,7 @@
 mod background;
 mod commands;
 mod lifecycle;
+mod mcp;
 mod quicklook;
 mod search_activity;
 mod sort;
@@ -114,8 +115,8 @@ pub fn run() -> Result<()> {
 
     let app = builder
         .manage(SearchState::new(
-            search_tx,
-            node_info_tx,
+            search_tx.clone(),
+            node_info_tx.clone(),
             icon_viewport_tx.clone(),
             rescan_tx.clone(),
             watch_config_tx.clone(),
@@ -149,6 +150,8 @@ pub fn run() -> Result<()> {
         .expect("Failed to initialize database path");
 
     let app_handle = &app.handle().to_owned();
+    // Cardinal 常驻 + 开机自启，MCP 直接挂在 app 上，复用它的索引和搜索通道。
+    mcp::spawn_server(search_tx, node_info_tx);
     let channels = BackgroundLoopChannels {
         finish_rx,
         search_rx,
