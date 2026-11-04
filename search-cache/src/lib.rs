@@ -1,4 +1,3 @@
-#![feature(str_from_raw_parts)]
 mod cache;
 mod file_nodes;
 mod highlight;

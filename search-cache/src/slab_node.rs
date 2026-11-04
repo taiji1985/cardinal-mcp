@@ -8,6 +8,12 @@ use serde::{
 use std::{fmt, num::NonZeroU32};
 use thin_vec::ThinVec;
 
+// `str::from_raw_parts` is nightly-only; this is the stable equivalent.
+#[inline]
+unsafe fn raw_str<'a>(ptr: *const u8, len: usize) -> &'a str {
+    unsafe { std::str::from_utf8_unchecked(std::slice::from_raw_parts(ptr, len)) }
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct NameAndParent {
     ptr: *const u8,
@@ -88,7 +94,7 @@ impl NameAndParent {
     }
 
     pub fn as_str(&self) -> &'static str {
-        unsafe { std::str::from_raw_parts(self.ptr, self.len as usize) }
+        unsafe { raw_str(self.ptr, self.len as usize) }
     }
 
     pub fn parent(&self) -> Option<SlabIndex> {

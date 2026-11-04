@@ -1,9 +1,14 @@
-#![feature(str_from_raw_parts)]
 use core::str;
 use parking_lot::Mutex;
 use regex::Regex;
 use search_cancel::CancellationToken;
 use std::collections::BTreeSet;
+
+// `str::from_raw_parts` is nightly-only; this is the stable equivalent.
+#[inline]
+unsafe fn raw_str<'a>(ptr: *const u8, len: usize) -> &'a str {
+    unsafe { str::from_utf8_unchecked(std::slice::from_raw_parts(ptr, len)) }
+}
 
 pub struct NamePool {
     inner: Mutex<BTreeSet<Box<str>>>,
@@ -55,7 +60,7 @@ impl NamePool {
             inner.insert(name.into());
         }
         let existing = inner.get(name).unwrap();
-        unsafe { str::from_raw_parts(existing.as_ptr(), existing.len()) }
+        unsafe { raw_str(existing.as_ptr(), existing.len()) }
     }
 
     pub fn search_substr<'search, 'pool: 'search>(
@@ -67,7 +72,7 @@ impl NamePool {
         for (i, x) in self.inner.lock().iter().enumerate() {
             cancellation_token.is_cancelled_sparse(i)?;
             if x.contains(substr) {
-                result.insert(unsafe { str::from_raw_parts(x.as_ptr(), x.len()) });
+                result.insert(unsafe { raw_str(x.as_ptr(), x.len()) });
             }
         }
         Some(result)
@@ -82,7 +87,7 @@ impl NamePool {
         for (i, x) in self.inner.lock().iter().enumerate() {
             cancellation_token.is_cancelled_sparse(i)?;
             if x.ends_with(suffix) {
-                result.insert(unsafe { str::from_raw_parts(x.as_ptr(), x.len()) });
+                result.insert(unsafe { raw_str(x.as_ptr(), x.len()) });
             }
         }
         Some(result)
@@ -97,7 +102,7 @@ impl NamePool {
         for (i, x) in self.inner.lock().iter().enumerate() {
             cancellation_token.is_cancelled_sparse(i)?;
             if x.starts_with(prefix) {
-                result.insert(unsafe { str::from_raw_parts(x.as_ptr(), x.len()) });
+                result.insert(unsafe { raw_str(x.as_ptr(), x.len()) });
             }
         }
 
@@ -112,7 +117,7 @@ impl NamePool {
         let mut result = BTreeSet::new();
         for (i, x) in self.inner.lock().iter().enumerate() {
             cancellation_token.is_cancelled_sparse(i)?;
-            let existing = unsafe { str::from_raw_parts(x.as_ptr(), x.len()) };
+            let existing = unsafe { raw_str(x.as_ptr(), x.len()) };
             if pattern.is_match(existing) {
                 result.insert(existing);
             }
@@ -131,7 +136,7 @@ impl NamePool {
         for (i, x) in self.inner.lock().iter().enumerate() {
             cancellation_token.is_cancelled_sparse(i)?;
             if &**x == exact {
-                result.insert(unsafe { str::from_raw_parts(x.as_ptr(), x.len()) });
+                result.insert(unsafe { raw_str(x.as_ptr(), x.len()) });
             }
         }
         Some(result)
