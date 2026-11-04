@@ -80,6 +80,37 @@ impl From<fs::FileType> for NodeFileType {
     }
 }
 
+/// Dependency/build/cache directories that are never worth indexing.
+/// Matched by folder name at any depth; path-based `ignore_paths` still win over
+/// nothing here — an explicit `include_paths` entry can pull a subtree back in.
+pub const DEFAULT_IGNORED_DIR_NAMES: &[&str] = &[
+    ".build",
+    ".cache",
+    ".dart_tool",
+    ".git",
+    ".gradle",
+    ".hg",
+    ".idea",
+    ".next",
+    ".nuxt",
+    ".pytest_cache",
+    ".svn",
+    ".turbo",
+    ".venv",
+    "__pycache__",
+    "build",
+    "dist",
+    "node_modules",
+    "target",
+    "venv",
+];
+
+fn has_ignored_dir_name(path: &Path) -> bool {
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| DEFAULT_IGNORED_DIR_NAMES.binary_search(&name).is_ok())
+}
+
 /// `path` is ignored under longest-prefix-match: among the entries in
 /// `ignore_directories` and `include_paths` that contain `path`, whichever
 /// sits deeper wins. Ties keep the path. This lets nested overrides compose
@@ -98,6 +129,10 @@ pub fn should_ignore_path(
         .any(|include| include.starts_with(path) && include != path)
     {
         return false;
+    }
+
+    if has_ignored_dir_name(path) {
+        return true;
     }
 
     let deepest = |entries: &[PathBuf]| -> Option<usize> {
