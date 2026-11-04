@@ -26,6 +26,8 @@ const baseProps = {
   onSortThresholdChange: vi.fn(),
   trayIconEnabled: false,
   onTrayIconEnabledChange: vi.fn(),
+  quickLaunchShortcut: 'Command+Shift+Space',
+  onQuickLaunchShortcutChange: vi.fn().mockResolvedValue(null),
   watchRoot: '/old/root',
   defaultWatchRoot: '/default/root',
   ignorePaths: ['/ignore/a', '/ignore/b'],

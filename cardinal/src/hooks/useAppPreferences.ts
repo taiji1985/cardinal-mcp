@@ -4,9 +4,15 @@ import type { i18n as I18nInstance } from 'i18next';
 import { OPEN_PREFERENCES_EVENT } from '../constants/appEvents';
 import { getBrowserLanguage } from '../i18n/config';
 import { applyThemePreference, persistThemePreference } from '../theme';
-import { setTrayEnabled } from '../tray';
+import { setTrayEnabled, refreshTray } from '../tray';
 import { getStoredTrayIconEnabled, persistTrayIconEnabled } from '../trayIconPreference';
 import { setWatchConfig } from '../utils/watchConfig';
+import {
+  DEFAULT_QUICK_LAUNCH_SHORTCUT,
+  applyQuickLaunchShortcut,
+  getStoredQuickLaunchShortcut,
+  persistQuickLaunchShortcut,
+} from '../utils/globalShortcuts';
 import type { FullDiskAccessStatus } from './useFullDiskAccessPermission';
 import { useIgnorePaths } from './useIgnorePaths';
 import { useIncludePaths } from './useIncludePaths';
@@ -36,8 +42,11 @@ type UseAppPreferencesResult = {
   defaultIgnorePaths: string[];
   includePaths: string[];
   defaultIncludePaths: string[];
+  quickLaunchShortcut: string;
   preferencesResetToken: number;
   handleWatchConfigChange: (next: WatchConfigChangePayload) => void;
+  /** 返回 i18n key 表示注册失败，null 表示成功。 */
+  handleQuickLaunchShortcutChange: (next: string) => Promise<string | null>;
   handleResetPreferences: () => void;
 };
 
@@ -60,6 +69,9 @@ export function useAppPreferences({
   const logicStartedRef = useRef(false);
   const [isPreferencesOpen, setIsPreferencesOpen] = useState(false);
   const [trayIconEnabled, setTrayIconEnabled] = useState<boolean>(() => getStoredTrayIconEnabled());
+  const [quickLaunchShortcut, setQuickLaunchShortcut] = useState<string>(() =>
+    getStoredQuickLaunchShortcut(),
+  );
   const [preferencesResetToken, setPreferencesResetToken] = useState(0);
 
   useEffect(() => {
@@ -138,6 +150,11 @@ export function useAppPreferences({
 
   const handleResetPreferences = useCallback(() => {
     setTrayIconEnabled(false);
+    setQuickLaunchShortcut(DEFAULT_QUICK_LAUNCH_SHORTCUT);
+    persistQuickLaunchShortcut(DEFAULT_QUICK_LAUNCH_SHORTCUT);
+    void applyQuickLaunchShortcut(DEFAULT_QUICK_LAUNCH_SHORTCUT).catch((error) => {
+      console.error('Failed to reset quick launch shortcut', error);
+    });
     persistThemePreference('system');
     applyThemePreference('system');
     const nextLanguage = getBrowserLanguage();
@@ -146,6 +163,33 @@ export function useAppPreferences({
   }, [i18n]);
 
   const closePreferences = useCallback(() => setIsPreferencesOpen(false), []);
+
+  const handleQuickLaunchShortcutChange = useCallback(
+    async (next: string): Promise<string | null> => {
+      const trimmed = next.trim();
+      if (!trimmed) {
+        return 'preferences.quickLaunch.errors.empty';
+      }
+      if (trimmed === quickLaunchShortcut) {
+        return null;
+      }
+      try {
+        await applyQuickLaunchShortcut(trimmed);
+      } catch (error) {
+        console.error('Failed to register quick launch shortcut', trimmed, error);
+        return 'preferences.quickLaunch.errors.register';
+      }
+      setQuickLaunchShortcut(trimmed);
+      persistQuickLaunchShortcut(trimmed);
+      if (trayIconEnabled) {
+        void refreshTray().catch((error) => {
+          console.error('Failed to refresh tray after shortcut change', error);
+        });
+      }
+      return null;
+    },
+    [quickLaunchShortcut, trayIconEnabled],
+  );
 
   return {
     isPreferencesOpen,
@@ -158,8 +202,10 @@ export function useAppPreferences({
     defaultIgnorePaths,
     includePaths,
     defaultIncludePaths,
+    quickLaunchShortcut,
     preferencesResetToken,
     handleWatchConfigChange,
+    handleQuickLaunchShortcutChange,
     handleResetPreferences,
   };
 }

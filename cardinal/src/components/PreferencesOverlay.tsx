@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getWatchRootValidation, isPathInputValid } from '../utils/watchRoot';
+import { DEFAULT_QUICK_LAUNCH_SHORTCUT } from '../utils/globalShortcuts';
 import ThemeSwitcher from './ThemeSwitcher';
 import LanguageSwitcher from './LanguageSwitcher';
 
@@ -12,6 +13,8 @@ type PreferencesOverlayProps = {
   onSortThresholdChange: (value: number) => void;
   trayIconEnabled: boolean;
   onTrayIconEnabledChange: (enabled: boolean) => void;
+  quickLaunchShortcut: string;
+  onQuickLaunchShortcutChange: (next: string) => Promise<string | null>;
   watchRoot: string;
   defaultWatchRoot: string;
   onWatchConfigChange: (next: {
@@ -35,6 +38,8 @@ export function PreferencesOverlay({
   onSortThresholdChange,
   trayIconEnabled,
   onTrayIconEnabledChange,
+  quickLaunchShortcut,
+  onQuickLaunchShortcutChange,
   watchRoot,
   defaultWatchRoot,
   onWatchConfigChange,
@@ -50,6 +55,8 @@ export function PreferencesOverlay({
   const [watchRootInput, setWatchRootInput] = useState<string>(() => watchRoot);
   const [ignorePathsInput, setIgnorePathsInput] = useState<string>(() => ignorePaths.join('\n'));
   const [includePathsInput, setIncludePathsInput] = useState<string>(() => includePaths.join('\n'));
+  const [quickLaunchInput, setQuickLaunchInput] = useState<string>(() => quickLaunchShortcut);
+  const [quickLaunchErrorKey, setQuickLaunchErrorKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) {
@@ -81,7 +88,9 @@ export function PreferencesOverlay({
     setWatchRootInput(watchRoot);
     setIgnorePathsInput(ignorePaths.join('\n'));
     setIncludePathsInput(includePaths.join('\n'));
-  }, [open, watchRoot, ignorePaths, includePaths]);
+    setQuickLaunchInput(quickLaunchShortcut);
+    setQuickLaunchErrorKey(null);
+  }, [open, watchRoot, ignorePaths, includePaths, quickLaunchShortcut]);
 
   const commitThreshold = useCallback(() => {
     const numericText = thresholdInput.replace(/[^\d]/g, '');
@@ -127,10 +136,19 @@ export function PreferencesOverlay({
     return invalid ? t('includePaths.errors.absolute') : null;
   })();
 
-  const handleSave = (): void => {
+  const handleSave = async (): Promise<void> => {
     if (watchRootErrorMessage || ignorePathsErrorMessage || includePathsErrorMessage) {
       return;
     }
+    const shortcutError =
+      quickLaunchInput.trim() === quickLaunchShortcut
+        ? null
+        : await onQuickLaunchShortcutChange(quickLaunchInput);
+    if (shortcutError) {
+      setQuickLaunchErrorKey(shortcutError);
+      return;
+    }
+    setQuickLaunchErrorKey(null);
     commitThreshold();
     const trimmedWatchRoot = watchRootInput.trim();
     onWatchConfigChange({
@@ -149,6 +167,8 @@ export function PreferencesOverlay({
     setWatchRootInput(defaultWatchRoot);
     setIgnorePathsInput(defaultIgnorePaths.join('\n'));
     setIncludePathsInput(defaultIncludePaths.join('\n'));
+    setQuickLaunchInput(DEFAULT_QUICK_LAUNCH_SHORTCUT);
+    setQuickLaunchErrorKey(null);
     onReset();
   };
 
@@ -196,6 +216,34 @@ export function PreferencesOverlay({
                 />
                 <span className="preferences-switch__track" aria-hidden="true" />
               </label>
+            </div>
+          </div>
+          <div className="preferences-row">
+            <div className="preferences-row__details">
+              <p className="preferences-label" title={t('preferences.quickLaunch.help')}>
+                {t('preferences.quickLaunch.label')}
+              </p>
+            </div>
+            <div className="preferences-control">
+              <input
+                className="preferences-field preferences-watch-root-input"
+                type="text"
+                value={quickLaunchInput}
+                onChange={(event) => setQuickLaunchInput(event.target.value)}
+                aria-label={t('preferences.quickLaunch.label')}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={DEFAULT_QUICK_LAUNCH_SHORTCUT}
+              />
+              {quickLaunchErrorKey ? (
+                <p
+                  className="permission-status permission-status--error preferences-field-error"
+                  role="status"
+                  aria-live="polite"
+                >
+                  {t(quickLaunchErrorKey)}
+                </p>
+              ) : null}
             </div>
           </div>
           <div className="preferences-row">

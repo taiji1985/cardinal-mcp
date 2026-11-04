@@ -136,7 +136,15 @@
     },
     "save": "Save",
     "reset": "Restore defaults",
-    "close": "Close"
+    "close": "Close",
+    "quickLaunch": {
+      "label": "Quick launch shortcut",
+      "help": "Global shortcut, e.g. Command+Shift+Space; press once to show, again to hide.",
+      "errors": {
+        "empty": "Shortcut cannot be empty",
+        "register": "Could not register this shortcut (invalid or already taken)"
+      }
+    }
   },
   "language": {
     "label": "Language",
@@ -153,7 +161,8 @@
   },
   "tray": {
     "open": "Open Cardinal",
-    "quit": "Quit Cardinal"
+    "quit": "Quit Cardinal",
+    "preferences": "Preferences"
   },
   "watchRoot": {
     "label": "Monitor root path",

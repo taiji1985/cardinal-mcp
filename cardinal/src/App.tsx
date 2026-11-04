@@ -195,8 +195,10 @@ function App() {
     defaultIgnorePaths,
     includePaths,
     defaultIncludePaths,
+    quickLaunchShortcut,
     preferencesResetToken,
     handleWatchConfigChange,
+    handleQuickLaunchShortcutChange,
     handleResetPreferences,
   } = useAppPreferences({
     fullDiskAccessStatus,
@@ -451,6 +453,8 @@ function App() {
         onSortThresholdChange={setSortThreshold}
         trayIconEnabled={trayIconEnabled}
         onTrayIconEnabledChange={setTrayIconEnabled}
+        quickLaunchShortcut={quickLaunchShortcut}
+        onQuickLaunchShortcutChange={handleQuickLaunchShortcutChange}
         watchRoot={watchRoot ?? defaultWatchRoot}
         defaultWatchRoot={defaultWatchRoot}
         onWatchConfigChange={handleWatchConfigChange}

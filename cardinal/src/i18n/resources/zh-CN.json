@@ -135,7 +135,15 @@
     },
     "save": "保存",
     "reset": "恢复默认设置",
-    "close": "关闭"
+    "close": "关闭",
+    "quickLaunch": {
+      "label": "呼出快捷键",
+      "help": "全局快捷键，例如 Command+Shift+Space；按一次呼出，再按一次隐藏。",
+      "errors": {
+        "empty": "快捷键不能为空",
+        "register": "无法注册该快捷键（格式不对或已被其他应用占用）"
+      }
+    }
   },
   "language": {
     "label": "语言",
@@ -152,7 +160,8 @@
   },
   "tray": {
     "open": "打开 Cardinal",
-    "quit": "退出 Cardinal"
+    "quit": "退出 Cardinal",
+    "preferences": "偏好设置"
   },
   "watchRoot": {
     "label": "监控根路径",
